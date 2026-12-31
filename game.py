@@ -21,10 +21,6 @@ def show_status():
 def best_response(department):
     global budget
 
-    if budget < 150:
-        print("Not enough budget for this option")
-        return
-
     budget = budget - 150
     departments[department] = min(100, departments[department] + 12)
     print(department, "score now:", departments[department])
@@ -56,18 +52,43 @@ def phishing_incident():
 
     choice = input("Your choice: ")
 
+    # Ask again if the choice is invalid or too expensive
+    while choice not in ["1", "2", "3"] or (choice == "3" and budget < 150):
+        choice = input("Choose an option you can use (1, 2 or 3): ")
+
     if choice == "1":
         average_response("Admin Office")
         print("A warning helps, but it does not stop the email.")
     elif choice == "2":
         poor_response("Admin Office", "phishing", [])
         print("Someone may share their password. Never ignore phishing.")
-    elif choice == "3":
+    else:
         best_response("Admin Office")
         print("Training and filtering stop the attack at its source.")
+
+
+def play_game():
+    global budget
+
+    for round_number in range(1, 11):
+        if round_number > 1:
+            budget = budget + 100
+
+        print("\nRound", round_number)
+        show_status()
+        phishing_incident()
+
+        if min(departments.values()) < 20:
+            print("Game over: a department fell below 20.")
+            return
+
+    average = sum(departments.values()) / len(departments)
+    print("Campus score:", average)
+
+    if average >= 80:
+        print("You win!")
     else:
-        print("Invalid choice")
+        print("You lose.")
 
 
-show_status()
-phishing_incident()
+play_game()
