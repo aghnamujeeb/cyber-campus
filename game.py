@@ -1,3 +1,6 @@
+import random
+from upgrades import owned, buy_upgrade
+
 budget = 1000
 
 departments = {
@@ -7,9 +10,58 @@ departments = {
     "Student Portal": 60,
 }
 
-# Incidents each upgrade protects against
-training = ["phishing", "weak password", "data leak"]
-firewall = ["malware", "suspicious login", "data leak"]
+incidents = [
+    {
+        "type": "phishing",
+        "department": "Admin Office",
+        "story": "An email says: 'Your account will be locked. Send your password now.'",
+        "options": [
+            ("best", "Train staff and turn on the email filter (150 coins)", "This stops the attack at its source."),
+            ("average", "Send a warning email to staff (free)", "A warning helps, but the email still arrives."),
+            ("poor", "Ignore the email (free)", "Someone may share their password."),
+        ],
+    },
+    {
+        "type": "weak password",
+        "department": "Student Portal",
+        "story": "Many students are using '123456' as their password.",
+        "options": [
+            ("best", "Require strong passwords and two-step login (150 coins)", "A guessed password alone is no longer enough."),
+            ("average", "Ask students to change their passwords (free)", "Some will, but many will not."),
+            ("poor", "Do nothing (free)", "Attackers try common passwords first."),
+        ],
+    },
+    {
+        "type": "data leak",
+        "department": "Library",
+        "story": "A file with member phone numbers is open to anyone with the link.",
+        "options": [
+            ("best", "Close the link, limit access and inform members (150 coins)", "You stopped the leak and warned those affected."),
+            ("average", "Close the link only (free)", "The leak stops, but members do not know the risk."),
+            ("poor", "Leave it, nobody will find it (free)", "Hidden links are often found and shared."),
+        ],
+    },
+    {
+        "type": "malware",
+        "department": "Computer Lab",
+        "story": "A lab PC shows strange pop-ups after someone used a USB drive.",
+        "options": [
+            ("best", "Disconnect the PC and run a full scan (150 coins)", "Isolating it stops the malware from spreading."),
+            ("average", "Run a quick scan later (free)", "It may spread before you scan."),
+            ("poor", "Close the pop-ups and continue (free)", "The malware is still running."),
+        ],
+    },
+    {
+        "type": "suspicious login",
+        "department": "Admin Office",
+        "story": "An admin account logged in from another country at 3 AM.",
+        "options": [
+            ("best", "Lock the account, reset the password and check the logs (150 coins)", "You blocked access and checked the damage."),
+            ("average", "Send the admin a message (free)", "The intruder stays inside while you wait."),
+            ("poor", "Assume it is a mistake (free)", "Unusual logins should always be checked."),
+        ],
+    },
+]
 
 
 def show_status():
@@ -44,31 +96,45 @@ def poor_response(department, incident, upgrades):
     print(department, "score now:", departments[department])
 
 
-def phishing_incident():
-    print("\nAn email in the Admin Office says: 'Your account will be locked. Send your password now.'")
-    print("1. Send a warning email to staff (free)")
-    print("2. Ignore the email (free)")
-    print("3. Train staff and turn on the email filter (150 coins)")
+def ask_choice(options):
+    while True:
+        choice = input("Your choice: ")
 
-    choice = input("Your choice: ")
+        if choice in ["1", "2", "3"]:
+            kind, text, lesson = options[int(choice) - 1]
+            if kind != "best" or budget >= 150:
+                return kind, lesson
 
-    # Ask again if the choice is invalid or too expensive
-    while choice not in ["1", "2", "3"] or (choice == "3" and budget < 150):
-        choice = input("Choose an option you can use (1, 2 or 3): ")
+        print("Choose an option you can use (1, 2 or 3).")
 
-    if choice == "1":
-        average_response("Admin Office")
-        print("A warning helps, but it does not stop the email.")
-    elif choice == "2":
-        poor_response("Admin Office", "phishing", [])
-        print("Someone may share their password. Never ignore phishing.")
+
+def run_incident(incident):
+    department = incident["department"]
+    options = incident["options"].copy()
+    random.shuffle(options)
+
+    print("\n" + department + ": " + incident["story"])
+    for number, option in enumerate(options, 1):
+        print(str(number) + ".", option[1])
+
+    kind, lesson = ask_choice(options)
+
+    if kind == "best":
+        best_response(department)
+    elif kind == "average":
+        average_response(department)
     else:
-        best_response("Admin Office")
-        print("Training and filtering stop the attack at its source.")
+        poor_response(department, incident["type"], owned[department])
+
+    print(lesson)
 
 
 def play_game():
     global budget
+
+    # Each incident appears twice in 10 rounds
+    order = incidents * 2
+    random.shuffle(order)
 
     for round_number in range(1, 11):
         if round_number > 1:
@@ -76,7 +142,8 @@ def play_game():
 
         print("\nRound", round_number)
         show_status()
-        phishing_incident()
+        budget = budget - buy_upgrade(budget)
+        run_incident(order[round_number - 1])
 
         if min(departments.values()) < 20:
             print("Game over: a department fell below 20.")
