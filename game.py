@@ -18,24 +18,6 @@ def show_status():
         print(name, "score:", score)
 
 
-def poor_response(department, incident, upgrades):
-    damage = 15
-
-    # A matching upgrade reduces the damage
-    for upgrade in upgrades:
-        if incident in upgrade:
-            damage = 8
-
-    departments[department] = departments[department] - damage
-    print(department, "score now:", departments[department])
-
-
-show_status()
-
-# Test: training blocks part of phishing, firewall does not
-poor_response("Admin Office", "phishing", [training])
-poor_response("Library", "phishing", [firewall])
-
 def best_response(department):
     global budget
 
@@ -54,5 +36,38 @@ def average_response(department):
     print(department, "score now:", departments[department])
 
 
-best_response("Library")
-average_response("Admin Office")
+def poor_response(department, incident, upgrades):
+    damage = 15
+
+    # A matching upgrade reduces the damage
+    for upgrade in upgrades:
+        if incident in upgrade:
+            damage = 8
+
+    departments[department] = departments[department] - damage
+    print(department, "score now:", departments[department])
+
+
+def phishing_incident():
+    print("\nAn email in the Admin Office says: 'Your account will be locked. Send your password now.'")
+    print("1. Send a warning email to staff (free)")
+    print("2. Ignore the email (free)")
+    print("3. Train staff and turn on the email filter (150 coins)")
+
+    choice = input("Your choice: ")
+
+    if choice == "1":
+        average_response("Admin Office")
+        print("A warning helps, but it does not stop the email.")
+    elif choice == "2":
+        poor_response("Admin Office", "phishing", [])
+        print("Someone may share their password. Never ignore phishing.")
+    elif choice == "3":
+        best_response("Admin Office")
+        print("Training and filtering stop the attack at its source.")
+    else:
+        print("Invalid choice")
+
+
+show_status()
+phishing_incident()
